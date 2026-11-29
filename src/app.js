@@ -252,7 +252,7 @@ function siteBlocks(a){
 }
 /** Teks Markdown sederhana (tebal, tautan, daftar butir) → HTML aman */
 function mdInline(t){
-  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  return abbrify(esc(t)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, x, u) => `<a href="${u}" target="_blank" rel="noopener">${x}</a>`);
 }
 function mdLite(s){

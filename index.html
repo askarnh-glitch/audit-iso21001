@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta name="build" content="20261128072942">
+<meta name="build" content="20261129093421">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit ISO 21001</title>
@@ -1390,13 +1390,16 @@ const GLOSSARY = [
   ['SOP','Standar Operasional Prosedur','Prosedur tertulis langkah kerja.'],
   ['SWOT','Strengths, Weaknesses, Opportunities, Threats','Analisis kekuatan, kelemahan, peluang, ancaman.'],
   ['PESTEL','Political, Economic, Social, Technological, Environmental, Legal','Kerangka analisis isu eksternal.'],
-  ['KPI','Key Performance Indicator','Indikator kinerja kunci.'],
+  ['KPI','Key Performance Indicator','Indikator kinerja kunci. Di PTKIN, KPI juga singkatan prodi Komunikasi dan Penyiaran Islam.'],
   ['IKU','Indikator Kinerja Utama',''],
   ['IKT','Indikator Kinerja Tambahan',''],
   ['PIC','Person in Charge','Penanggung jawab.'],
   ['SMART','Specific, Measurable, Achievable, Relevant, Time-bound','Kriteria rumusan sasaran/capaian yang baik.'],
   ['ISCED','International Standard Classification of Education','Klasifikasi jenjang pendidikan UNESCO; ISCED 0 = pendidikan anak usia dini.'],
-  ['FGD','Focus Group Discussion','Diskusi kelompok terarah.']
+  ['FGD','Focus Group Discussion','Diskusi kelompok terarah.'],
+  ['SIPOC','Supplier, Input, Process, Output, Customer','Diagram pemetaan proses.'],
+  ['SLA','Service Level Agreement','Kesepakatan tingkat layanan (mis. waktu respons, ketersediaan sistem).'],
+  ['QR','Quick Response (code)','Kode batang dua dimensi, mis. untuk verifikasi keaslian sertifikat.']
  ]},
  { cat:'Regulasi, Pemerintahan & Umum', items:[
   ['UU','Undang-Undang',''],
@@ -1408,6 +1411,22 @@ const GLOSSARY = [
   ['Kemenag','Kementerian Agama',''],
   ['Kemenkes','Kementerian Kesehatan',''],
   ['SPIP','Sistem Pengendalian Intern Pemerintah',''],
+  ['PMA','Peraturan Menteri Agama','Mis. PMA 73/2022 tentang pencegahan dan penanganan kekerasan seksual di satuan pendidikan Kementerian Agama.'],
+  ['PermenPANRB','Peraturan Menteri Pendayagunaan Aparatur Negara dan Reformasi Birokrasi','Mis. PermenPANRB 14/2017 tentang pedoman survei kepuasan masyarakat.'],
+  ['SKM','Survei Kepuasan Masyarakat','Survei kepuasan atas layanan publik menurut PermenPANRB 14/2017.'],
+  ['KTP','Kartu Tanda Penduduk',''],
+  ['BPJS','Badan Penyelenggara Jaminan Sosial','Kartu BPJS Kesehatan sering diminta sebagai data kesehatan.'],
+  ['OJK','Otoritas Jasa Keuangan',''],
+  ['BAZNAS','Badan Amil Zakat Nasional',''],
+  ['UMKM','Usaha Mikro, Kecil, dan Menengah',''],
+  ['DPRD','Dewan Perwakilan Rakyat Daerah',''],
+  ['DSN-MUI','Dewan Syariah Nasional – Majelis Ulama Indonesia','Penerbit fatwa ekonomi dan keuangan syariah.'],
+  ['KHI','Kompilasi Hukum Islam',''],
+  ['KUHP','Kitab Undang-Undang Hukum Pidana',''],
+  ['UPTD','Unit Pelaksana Teknis Daerah',''],
+  ['PPA','Perlindungan Perempuan dan Anak','Mis. UPTD PPA atau dinas PPPA.'],
+  ['WA','WhatsApp',''],
+  ['PIN','Penomoran Ijazah Nasional','Nomor ijazah nasional untuk lulusan perguruan tinggi.'],
   ['ASN','Aparatur Sipil Negara',''],
   ['PPPK','Pegawai Pemerintah dengan Perjanjian Kerja',''],
   ['SKP','Sasaran Kinerja Pegawai','Instrumen penilaian kinerja ASN.'],
@@ -1429,7 +1448,7 @@ const GLOSSARY = [
   ['LSP','Lembaga Sertifikasi Profesi',''],
   ['SKKNI','Standar Kompetensi Kerja Nasional Indonesia',''],
   ['KKNI','Kerangka Kualifikasi Nasional Indonesia','Jenjang kualifikasi 1–9.'],
-  ['HKI','Hak Kekayaan Intelektual',''],
+  ['HKI','Hak Kekayaan Intelektual','Di fakultas syariah, HKI juga singkatan prodi Hukum Keluarga Islam.'],
   ['STR','Surat Tanda Registrasi','Bukti registrasi tenaga kesehatan.'],
   ['SIP','Surat Izin Praktik','Izin praktik tenaga kesehatan.']
  ]},
@@ -1543,7 +1562,28 @@ const GLOSSARY = [
   ['PA','Pembimbing Akademik','Dosen pembimbing akademik (dosen PA).'],
   ['LPM','Lembaga Penjaminan Mutu',''],
   ['LPPM','Lembaga Penelitian dan Pengabdian kepada Masyarakat',''],
-  ['SPI','Satuan Pengawasan Internal','Unit pengawasan intern pada PTN/PTKN.'],
+  ['SPI','Satuan Pengawasan Internal','Unit pengawasan intern pada PTN/PTKN. Di fakultas adab, SPI juga singkatan prodi Sejarah Peradaban Islam.'],
+  ['PkM','Pengabdian kepada Masyarakat','Salah satu tridharma perguruan tinggi.'],
+  ['KKN','Kuliah Kerja Nyata','Bentuk pengabdian mahasiswa di masyarakat, biasanya dikelola LPPM.'],
+  ['DPL','Dosen Pembimbing Lapangan','Pembimbing mahasiswa KKN, PPL, atau magang.'],
+  ['PPL','Praktik Pengalaman Lapangan','Praktik mahasiswa di instansi mitra, mis. Pengadilan Agama atau KUA.'],
+  ['RIP','Rencana Induk Penelitian',''],
+  ['SKS','Satuan Kredit Semester',''],
+  ['UTS','Ujian Tengah Semester',''],
+  ['UAS','Ujian Akhir Semester',''],
+  ['NIM','Nomor Induk Mahasiswa',''],
+  ['KIP','Kartu Indonesia Pintar','KIP Kuliah: bantuan biaya pendidikan bagi mahasiswa kurang mampu.'],
+  ['PPKS','Pencegahan dan Penanganan Kekerasan Seksual',''],
+  ['PBAK','Pengenalan Budaya Akademik dan Kemahasiswaan','Orientasi mahasiswa baru di PTKIN.'],
+  ['BTQ','Baca Tulis Al-Qur’an',''],
+  ['IAT','Ilmu Al-Qur’an dan Tafsir','Nama prodi.'],
+  ['FUAD','Fakultas Ushuluddin, Adab dan Dakwah',''],
+  ['FEBI','Fakultas Ekonomi dan Bisnis Islam',''],
+  ['AUAK','Administrasi Umum, Akademik, dan Kemahasiswaan','Biro AUAK.'],
+  ['TU','Tata Usaha','Kasubag TU: kepala subbagian tata usaha.'],
+  ['OJS','Open Journal Systems','Aplikasi pengelola jurnal daring.'],
+  ['DOI','Digital Object Identifier','Kode identitas unik artikel ilmiah.'],
+  ['LAM PTIP','Lembaga Akreditasi Mandiri Perguruan Tinggi Ilmu Pertanian',''],
   ['UPT','Unit Pelaksana Teknis','Mis. UPT Perpustakaan, UPT Teknologi Informasi dan Data, UPT Bahasa, UPT Ma’had Al-Jami’ah.'],
   ['LPMPP','Lembaga Penjaminan Mutu dan Pengembangan Pembelajaran',''],
   ['GPM','Gugus Penjaminan Mutu','Unit penjaminan mutu tingkat fakultas.'],
@@ -5908,7 +5948,7 @@ function siteBlocks(a){
 }
 /** Teks Markdown sederhana (tebal, tautan, daftar butir) → HTML aman */
 function mdInline(t){
-  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  return abbrify(esc(t)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, x, u) => `<a href="${u}" target="_blank" rel="noopener">${x}</a>`);
 }
 function mdLite(s){
