@@ -135,8 +135,9 @@ textarea.inp{min-height:64px;resize:vertical}
 @media (max-width:700px){.site-row{grid-template-columns:1fr}}
 
 /* panduan pemeriksaan per butir */
-.gds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0 34px;align-items:start}
-@media (max-width:1100px){.gds{grid-template-columns:1fr}}
+.gds{display:flex;gap:8px;margin:8px 0 0 34px;align-items:flex-start}
+.gds>.gd{flex:1 1 0}
+@media (max-width:760px){.gds{flex-direction:column;align-items:stretch}}
 .gd{border:1px solid var(--gd-line);border-left:4px solid var(--gd-acc,var(--pri));border-radius:8px;background:var(--gd-bg);min-width:0}
 .gd-doc{--gd-acc:var(--pri)}
 .gd-tek{--gd-acc:var(--ofi)}
