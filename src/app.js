@@ -48,7 +48,7 @@ function loadDB(){
 }
 let saveTimer;
 function persist(){
-  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); if (cloudOn()) clShow(); else setSaved('Tersimpan otomatis'); }
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); if (cloudOn()) clShow(); else setSaved('Tersimpan otomatis'); fsFlush(); }
   catch (e) { setSaved('⚠ Tidak dapat menyimpan di browser — gunakan “Simpan File”'); }
 }
 function save(){ const a = A(); if (a) { a.updated = new Date().toISOString(); cloudMarkDirty(a.id); } setSaved('Menyimpan…'); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 350); }
@@ -333,7 +333,9 @@ function render(){
   else if (VIEW === 'site') { const oldNav = m.querySelector('.nav'), navY = oldNav ? oldNav.scrollTop : 0; m.innerHTML = vSite(a); keepNavPos(m, navY); }
   else if (VIEW === 'temuan') m.innerHTML = vTemuan(a);
   else if (VIEW === 'laporan') m.innerHTML = vLaporan(a);
+  const fb = fsBannerHTML(a); if (fb) m.insertAdjacentHTML('afterbegin', fb);
   const bn = clBannerHTML(); if (bn) m.insertAdjacentHTML('afterbegin', bn);
+  fsShow();
 }
 /* Daftar klausul di kiri: pertahankan posisi gulir setelah render, lalu pastikan klausul yang terbuka terlihat (di tengah bila sebelumnya di luar layar). */
 function keepNavPos(m, navY){
@@ -414,7 +416,7 @@ function vHome(){
     <h3>Daftar Audit</h3>
     ${list.length ? `<div style="overflow-x:auto"><table class="list"><thead><tr><th>Organisasi</th><th>Jenjang / Jenis</th><th>Standar</th><th>Tanggal</th><th>Progres</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
       : `<div class="empty">Belum ada audit. Klik <b>+ Audit Baru</b> untuk memulai.</div>`}
-    <p class="note" style="margin-top:12px">${cloudOn() ? 'Audit tersimpan di Google Drive bersama dan juga di browser ini (untuk dipakai saat offline).' : 'Data tersimpan otomatis di browser pada komputer ini. Untuk cadangan atau berpindah komputer, gunakan <b>Simpan File</b> di tab Laporan, atau hubungkan Penyimpanan Online.'}</p>
+    <p class="note" style="margin-top:12px">${cloudOn() ? 'Audit tersimpan di Google Drive bersama dan juga di browser ini (untuk dipakai saat offline).' : 'Data tersimpan otomatis di browser pada komputer ini. Untuk cadangan atau berpindah komputer, gunakan <b>Simpan File</b> di tab Laporan, atau hubungkan Penyimpanan Online.'} ${fsSupported() ? 'Agar file .json di komputer selalu berisi data terbaru, aktifkan <b>Simpan otomatis ke file</b> di tab Laporan &amp; Ekspor.' : ''}</p>
   </div>
   <div class="card"><h3>Alur penggunaan</h3>
     <ol style="margin:0;padding-left:20px">
@@ -1033,7 +1035,8 @@ function vLaporan(a){
       <button class="btn" data-act="import">📂 Buka File (.json)</button>
     </div>
     <p class="note" style="margin-top:10px">PDF: pada dialog cetak pilih <b>Simpan sebagai PDF</b> / <b>Microsoft Print to PDF</b>. Word: file .doc dapat dibuka dan disunting di Microsoft Word, lalu disimpan sebagai .docx bila diperlukan.</p>
-  </div>`;
+  </div>
+  ${fsCardHTML(a)}`;
 }
 
 /* ---------------- view: perbedaan versi ---------------- */
@@ -1298,22 +1301,27 @@ function printPDF(a, body, base){
 
 /* ---------------- JSON simpan/buka ---------------- */
 function exportJSON(a){
-  download(fileBase(a, 'Data Audit') + '.json', new Blob([JSON.stringify({ app:'audit-iso21001', format:1, audit:a }, null, 1)], { type:'application/json' }));
+  download(fileBase(a, 'Data Audit') + '.json', new Blob([auditJSONText(a)], { type:'application/json' }));
   toast('File audit disimpan');
 }
-function importJSON(){
+/** Muat teks .json sebagai audit; hasil = id audit, atau null bila gagal */
+function loadAuditText(text){
+  try {
+    const d = JSON.parse(text); const au = d.audit || d;
+    if (!au || !au.profil || !au.res) throw new Error('format');
+    if (DB.audits[au.id] && !confirm('Audit dengan ID yang sama sudah ada. Timpa dengan isi file?')) au.id = uid();
+    DB.audits[au.id] = au; DB.current = au.id; save(); VIEW = 'profil'; render(); toast('File audit dibuka');
+    return au.id;
+  } catch (e) { alert('File tidak dapat dibaca sebagai data audit aplikasi ini.'); return null; }
+}
+async function importJSON(){
+  // Chrome/Edge: pemilih file modern, agar file yang dibuka bisa langsung dipakai untuk simpan otomatis.
+  if (await fsOpenPicker(loadAuditText)) return;
   const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
   f.onchange = () => {
     const file = f.files[0]; if (!file) return;
     const rd = new FileReader();
-    rd.onload = () => {
-      try {
-        const d = JSON.parse(rd.result); const au = d.audit || d;
-        if (!au || !au.profil || !au.res) throw new Error('format');
-        if (DB.audits[au.id] && !confirm('Audit dengan ID yang sama sudah ada. Timpa dengan isi file?')) au.id = uid();
-        DB.audits[au.id] = au; DB.current = au.id; save(); VIEW = 'profil'; render(); toast('File audit dibuka');
-      } catch (e) { alert('File tidak dapat dibaca sebagai data audit aplikasi ini.'); }
-    };
+    rd.onload = () => loadAuditText(rd.result);
     rd.readAsText(file);
   };
   f.click();
@@ -1469,3 +1477,4 @@ if (DB.current && !DB.audits[DB.current]) DB.current = null;
 render();
 setSaved(Object.keys(DB.audits).length ? 'Data dimuat dari browser' : '');
 cloudInit();
+fsInit();

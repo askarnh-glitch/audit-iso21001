@@ -80,6 +80,10 @@ h1,h2,h3,h4{margin:0;line-height:1.25}
 .cur{flex:1;min-width:160px;opacity:.92;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px;font-weight:600;margin-left:6px}
 .saved{font-size:12px;opacity:.85;white-space:nowrap}
+.fsstat{font:inherit;font-size:12px;font-weight:600;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 10px;cursor:pointer;white-space:nowrap}
+.fsstat:hover{background:rgba(255,255,255,.28)}
+.fsstat.warn{background:#ffd166;color:#3a2a00;border-color:#ffd166}
+.fsstat[hidden]{display:none}
 .tabs{display:flex;gap:2px;padding:0 12px;overflow-x:auto}
 .tab{background:none;border:0;color:#dbe7f3;padding:9px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
 .tab:hover{color:#fff}
@@ -280,6 +284,10 @@ table.tb td.n{text-align:center;font-variant-numeric:tabular-nums}
 /* penyimpanan online */
 .clbanner{border:1px solid var(--maj);background:var(--maj-bg)}
 .clbanner h3{color:var(--maj);margin-top:0}
+.fsbanner{border:1px solid var(--pri-ink);background:var(--pri-soft)}
+.fsbanner h3{margin-top:0}
+.fsbanner.bad{border-color:var(--maj);background:var(--maj-bg)}
+.fsbanner.bad h3{color:var(--maj)}
 
 /* ---- audit terintegrasi ISO 9001 ---- */
 .tag.q9,.b.q9{background:var(--q9-bg);color:var(--q9-ink)}

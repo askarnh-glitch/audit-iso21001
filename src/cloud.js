@@ -139,6 +139,7 @@ async function deleteAudit(id){
     catch (e) { alert('Gagal menghapus di Drive. Audit tidak dihapus.\n' + clErrText(e)); return; }
     delete CL.meta[id];
   }
+  fsUnlink(id, true);
   delete DB.audits[id]; delete CL.rev[id]; CL.dirty = CL.dirty.filter(x => x !== id);
   if (DB.current === id) DB.current = null;
   clSave(); persist(); render(); toast('Audit dihapus');
