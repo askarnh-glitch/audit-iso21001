@@ -733,7 +733,7 @@ function siteCritHTML(k, i, x, cur){
 /* ---------------- laporan anggota tim untuk Lead Auditor ---------------- */
 const SITE_NOTES = [['unit', 'Auditee / personel yang diwawancarai', 'mis. Ketua LPPM (Dr. …); Kepala Pusat Penelitian; 2 staf; 1 dosen penerima hibah', 2],
   ['baik', 'Praktik baik / kekuatan', 'Satu poin per baris', 2],
-  ['kendala', 'Kendala atau keterbatasan audit', 'mis. dokumen X belum tersedia; auditee utama berhalangan; waktu kurang', 2],
+  ['kendala', 'Kendala atau keterbatasan audit', 'Satu poin per baris, mis. dokumen X belum tersedia (baris baru) auditee utama berhalangan', 2],
   ['simpul', 'Kesimpulan auditor untuk site ini', 'mis. Sistem diterapkan, tetapi pemantauan sasaran belum efektif', 2],
   ['catatan', 'Catatan auditor lainnya (hal yang belum masuk ke pertanyaan mana pun)', 'mis. indikasi dari situs resmi yang perlu diverifikasi', 3]];
 function siteNotesHTML(a, k){
@@ -856,9 +856,11 @@ function leadReportHTML(a, word){
     const n = a.res[g.key] || {};
     h += `<p style="${RS.h3}">${esc(g.title)}${g.waktu ? ' <span style="font-weight:normal">— ' + esc(g.waktu) + '</span>' : ''}</p>`;
     h += g.items.length ? fTable(g.items) : `<p style="${RS.p}">Tidak ada temuan.</p>`;
-    const bl = String(n.baik || '').split('\n').map(x => x.trim()).filter(Boolean);
-    if (bl.length) h += `<p style="${RS.p}"><b>Praktik baik:</b></p><ul style="margin:0 0 6pt">${bl.map(x => `<li>${esc(x.replace(/^[-•*]\s*/, ''))}</li>`).join('')}</ul>`;
-    if (n.kendala) h += `<p style="${RS.p}"><b>Kendala/keterbatasan audit:</b> ${nl2br(n.kendala)}</p>`;
+    // Praktik baik: satu butir per baris. Kendala: satu butir per baris atau dipisah titik koma.
+    const pts = (s, re) => String(s || '').split(re).map(x => x.trim().replace(/^[-•*]\s*/, '').replace(/;$/, '')).filter(Boolean);
+    const ul = (label, arr) => arr.length ? `<p style="${RS.p}"><b>${label}:</b></p><ul style="margin:0 0 6pt">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    h += ul('Praktik baik', pts(n.baik, /\n/));
+    h += ul('Kendala/keterbatasan audit', pts(n.kendala, /\n|;\s*/));
     if (n.simpul) h += `<p style="${RS.p}"><b>Kesimpulan site:</b> ${nl2br(n.simpul)}</p>`;
     if (n.catatan) h += `<p style="${RS.p}"><b>Catatan auditor:</b> ${nl2br(n.catatan)}</p>`;
   });
