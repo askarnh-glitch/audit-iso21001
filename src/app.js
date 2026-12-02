@@ -134,6 +134,25 @@ function q9no(cl){ return (Q9_OF[cl.k] || []).map(q => q.n).join(', '); }
 function q9text(cl){ return (Q9_OF[cl.k] || []).map(q => q.n + ' ' + q.t).join('; '); }
 function getR(a, k, i){ a.res[k] = a.res[k] || { items:{}, unit:'' }; a.res[k].items[i] = a.res[k].items[i] || {}; return a.res[k].items[i]; }
 function peekR(a, k, i){ return (a.res[k] && a.res[k].items[i]) || {}; }
+/* Saran auditor disimpan di kolom berbeda: KTS → r.masukan ("Masukan perbaikan dari auditor"),
+   Observasi/OFI → r.tindakan ("Saran / masukan perbaikan"; pada KTS kolom ini = "Tindakan korektif" milik auditee).
+   Saat kategori berpindah antara keduanya, saran ikut dipindah agar tidak tampil di kolom yang salah. */
+const CAT_PREV = {};   // kategori terakhir sebelum dikosongkan (klik ulang), agar pindah lewat kosong tetap dikenali
+const isKTScat = c => c === 'MIN' || c === 'MAJ', isObsCat = c => c === 'OBS' || c === 'OFI';
+function moveAdvice(r, from, to){
+  const has = v => !!(v && String(v).trim());
+  if (isObsCat(from) && isKTScat(to) && has(r.tindakan)) {
+    if (has(r.masukan)) return 'Kolom “Masukan perbaikan dari auditor” sudah berisi; saran lama tetap di kolom Tindakan korektif — periksa dan hapus bila perlu';
+    r.masukan = r.tindakan; r.tindakan = '';
+    return 'Saran dipindah ke kolom “Masukan perbaikan dari auditor”';
+  }
+  if (isKTScat(from) && isObsCat(to) && has(r.masukan)) {
+    if (has(r.tindakan)) return 'Kolom “Saran / masukan perbaikan” sudah berisi; masukan auditor tetap tersimpan dan muncul lagi bila kembali ke KTS';
+    r.tindakan = r.masukan; r.masukan = '';
+    return 'Masukan auditor dipindah ke kolom “Saran / masukan perbaikan”';
+  }
+  return '';
+}
 
 function jenjangText(a){
   const p = a.profil; const j = JENJANG.find(x => x.id === p.jenjang);
@@ -1355,8 +1374,12 @@ document.addEventListener('click', e => {
     case 'cat': {
       const clx = CLAUSES.find(c => c.k === b.dataset.k), itx = clx && itemAt(clx, b.dataset.i);
       if (itx && itx.should && (b.dataset.v === 'MIN' || b.dataset.v === 'MAJ')) { toast('Butir anjuran ("should") tidak dapat dinilai KTS — gunakan Observasi atau OFI'); break; }
-      const r = getR(a, b.dataset.k, ixOf(b.dataset.i));
-      r.cat = r.cat === b.dataset.v ? '' : b.dataset.v; save();
+      const r = getR(a, b.dataset.k, ixOf(b.dataset.i)), key = b.dataset.k + '|' + b.dataset.i;
+      const before = r.cat || CAT_PREV[key] || '';
+      if (r.cat && r.cat === b.dataset.v) CAT_PREV[key] = r.cat;
+      r.cat = r.cat === b.dataset.v ? '' : b.dataset.v;
+      if (r.cat) { delete CAT_PREV[key]; const mv = moveAdvice(r, before, r.cat); if (mv) toast(mv); }
+      save();
       const y = window.scrollY; render(); window.scrollTo(0, y); break;
     }
     case 'allc': {
