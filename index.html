@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta name="build" content="20261203065636">
+<meta name="build" content="20261203070251">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit ISO 21001</title>
@@ -6662,15 +6662,6 @@ function siteNotesHTML(a, k){
   return `<div class="sinfo" style="margin-top:14px"><b>Catatan site (masuk ke laporan untuk Lead Auditor)</b>
     <div class="grid g2" style="margin-top:8px">${SITE_NOTES.map(([f, l, ph, n]) => `<div><label class="f">${l}</label><textarea class="inp" rows="${Math.max(n, Math.min(14, String(r[f] || '').split('\n').length * 2))}" data-snote="${esc(k)}|${f}" placeholder="${esc(ph)}">${esc(r[f] || '')}</textarea></div>`).join('')}</div></div>`;
 }
-/** Teks panduan kategori terpilih untuk satu temuan (dasar penetapan kategori) */
-function findingCrit(a, f){
-  if (f.cl.site) {
-    const r = RC(a); if (!r) return '';
-    const x = f.cl.ind ? r.indikasi.rows[f.it.i] : r.sites[f.cl.si].rows[f.it.i];
-    return x && x.kr ? (siteKr(x)[f.r.cat] || '') : '';
-  }
-  const c = critFor(f.cl, f.it); return c ? (c[f.r.cat] || '') : '';
-}
 /** Contoh arah perbaikan (dari panduan OFI) sebagai petunjuk isian */
 function findingHint(a, f){
   if (f.cl.site) {
@@ -6691,7 +6682,7 @@ function leadCardHTML(a){
   const k = a.kesimpulan, fs = findings(a);
   const blank = fs.filter(f => !masukanOf(f)).length, unconf = fs.filter(f => !f.r.konfirmasi).length;
   return `<div class="card"><h2>Laporan Anggota Tim untuk Lead Auditor</h2>
-    <p class="sub">Laporan ringkas dari auditor anggota tim: site yang diaudit, kriteria, temuan beserta dasar kategori dan masukan perbaikan, praktik baik, cakupan klausul, dan hal yang perlu diteruskan ke Lead.</p>
+    <p class="sub">Laporan ringkas dari auditor anggota tim: site yang diaudit, kriteria, temuan beserta masukan perbaikan, praktik baik, cakupan klausul, dan hal yang perlu diteruskan ke Lead.</p>
     <div class="grid g2">
       <div><label class="f">Nama auditor pelapor</label>${inp('kesimpulan.pelapor', k.pelapor, leadDefaultPelapor(a) || 'Nama Anda')}</div>
       <div><label class="f">Penyimpangan dari rencana audit (jadwal, site, auditee)</label>${ta('kesimpulan.deviasi', k.deviasi, 'mis. Audit Fakultas Syariah dimulai 09.00 karena Dekan rapat; tidak ada perubahan lain', 2)}</div>
@@ -6763,10 +6754,10 @@ function leadReportHTML(a, word){
   }
   // temuan per site
   const fRow = f => {
-    const crit = findingCrit(a, f), mas = masukanOf(f);
+    const mas = masukanOf(f);
     return `<tr><td nowrap style="${RS.td};white-space:nowrap"><b>${f.id}</b><br>${catCell(f.r.cat)}</td>
       <td style="${RS.td}">${clauseRefHTML(a, f.cl, f.it)}</td>
-      <td style="${RS.td}"><span style="font-size:8.5pt;color:#555">${f.cl.ind ? 'Indikasi di situs' : 'Persyaratan yang diperiksa'}: ${esc(mdPlain(f.it.text))}</span><br>${f.r.uraian ? nl2br(f.r.uraian) : '<i>Pernyataan temuan belum diisi.</i>'}${crit ? `<br><span style="font-size:8.5pt;color:#555"><b>Dasar kategori:</b> ${esc(crit)}</span>` : ''}${f.r.konfirmasi ? `<br><span style="font-size:8.5pt;color:#555"><b>Dikonfirmasi kepada:</b> ${esc(f.r.konfirmasi)}</span>` : ''}</td>
+      <td style="${RS.td}"><span style="font-size:8.5pt;color:#555">${f.cl.ind ? 'Indikasi di situs' : 'Persyaratan yang diperiksa'}: ${esc(mdPlain(f.it.text))}</span><br>${f.r.uraian ? nl2br(f.r.uraian) : '<i>Pernyataan temuan belum diisi.</i>'}${f.r.konfirmasi ? `<br><span style="font-size:8.5pt;color:#555"><b>Dikonfirmasi kepada:</b> ${esc(f.r.konfirmasi)}</span>` : ''}</td>
       <td style="${RS.td}">${nl2br(f.r.bukti) || '—'}</td>
       <td style="${RS.td}">${mas ? nl2br(mas) : '<i>—</i>'}</td></tr>`;
   };
