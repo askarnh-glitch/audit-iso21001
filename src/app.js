@@ -1042,6 +1042,7 @@ function vLaporan(a){
       <button class="btn pri" data-act="pdf">⎙ Cetak / Simpan PDF</button>
       <button class="btn" data-act="blank">⬇ Checklist Kerja Kosong (Word)</button>
       ${RC(a) ? '<button class="btn" data-act="blanksite">⬇ Checklist per Site (Word)</button>' : ''}
+      <button class="btn" data-act="capxlsx" title="Format Audit Finding and Corrective Action Monitoring (CAP)">⬇ Audit Finding &amp; CAP (Excel)</button>
       <span class="spacer"></span>
       <button class="btn" data-act="export">💾 Simpan File (.json)</button>
       <button class="btn" data-act="import">📂 Buka File (.json)</button>
@@ -1303,6 +1304,74 @@ td,th{mso-border-alt:solid #808080 .5pt}
   download(base + '.doc', new Blob(['﻿', html], { type:'application/msword' }));
   toast('Dokumen Word diunduh');
 }
+/* ---------------- Excel: Audit Finding and Corrective Action Monitoring (format CAP) ---------------- */
+const CAP_CAT = { MAJ:'Major', MIN:'Minor', OBS:'Observasi', OFI:'OFI' };
+/** Rujukan klausul teks biasa: "ISO 9001: …" lalu "ISO 21001: …" (urutan sesuai judul kolom) */
+function capClauseText(a, f){
+  if (f.cl.site) {
+    const ref = String(f.it.ref || ''), parts = ref.split('·').map(s => s.trim());
+    const p21 = parts.find(s => /^21001\b/.test(s)), p9 = parts.find(s => /^9001\b/.test(s));
+    const out = [];
+    if (p9) out.push('ISO 9001: ' + p9.replace(/^9001\s*/, ''));
+    if (p21) out.push('ISO 21001: ' + p21.replace(/^21001\s*/, ''));
+    return out.length ? out.join('\n') : ref;
+  }
+  if (!isQ9(a)) return 'ISO 21001: ' + cno(a, f.cl);
+  if (f.cl.cond === 'q9') return 'ISO 9001: ' + f.cl.no[a.versi].replace(' (9001)', '');
+  return 'ISO 9001: ' + (q9no(f.cl) || '—') + '\nISO 21001: ' + cno(a, f.cl);
+}
+function capRows(a){
+  const { groups, lead, kl } = leadGroups(a), out = [];
+  const pts = s => String(s || '').split('\n').map(x => x.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
+  const areas = groups.map(g => ({ area:g.site.nama || g.title, n:a.res[g.key] || {}, items:g.items }))
+    .concat(lead.items.length ? [{ area:'Lainnya (diteruskan ke Lead Auditor)', n:{}, items:lead.items }] : [])
+    .concat(kl.items.length ? [{ area:'Checklist per klausul', n:{}, items:kl.items }] : []);
+  for (const g of areas) {
+    const intro = [g.n.simpul || '', pts(g.n.baik).length ? 'Praktik baik:\n' + pts(g.n.baik).map(x => '• ' + x).join('\n') : ''].filter(Boolean).join('\n');
+    if (!intro && !g.items.length) continue;
+    const rows = [];
+    if (intro) rows.push({ detail:intro });
+    g.items.forEach(f => {
+      const r = f.r, kts = r.cat === 'MIN' || r.cat === 'MAJ', saran = kts ? r.masukan : r.tindakan;
+      const det = (r.uraian || ('(Pernyataan temuan belum diisi) ' + mdPlain(f.it.text)))
+        + (saran ? '\n' + (kts ? 'Masukan auditor: ' : 'Saran: ') + saran : '');
+      rows.push({ ref:f.id, detail:det, cat:CAP_CAT[r.cat] || '', clause:capClauseText(a, f),
+        status: kts ? (r.status || 'Terbuka') : '', akar: kts ? r.akar : '', koreksi: kts ? r.koreksi : '',
+        tindakan: kts ? r.tindakan : '', target: kts && r.target ? fmtDate(r.target) : '', pic: kts ? r.pic : '' });
+    });
+    rows.forEach((x, i) => { x.area = i === 0 ? g.area : ''; out.push(x); });
+  }
+  return out;
+}
+function exportCapXlsx(a){
+  const p = a.profil, k = a.kesimpulan;
+  const tgl = p.tglMulai ? fmtDate(p.tglMulai) + (p.tglSelesai && p.tglSelesai !== p.tglMulai ? ' s.d. ' + fmtDate(p.tglSelesai) : '') : '';
+  const auditor = k.pelapor || leadDefaultPelapor(a) || p.lead || '';
+  const C = (v, s) => ({ v, s }), rows = [];
+  rows[0] = null; rows[1] = null;
+  rows[2] = { h:26.25, cells:[C('AUDIT FINDING AND CORRECTIVE ACTION MONITORING', 1)] };
+  rows[3] = { h:26.25, cells:[C((p.nama || '').toUpperCase(), 1)] };
+  rows[4] = null; rows[5] = null;
+  rows[6] = { cells:[C('Tanggal', 2), C(': ' + tgl, 2)] };
+  rows[7] = { cells:[C('Auditor', 2), C(': ' + auditor, 2)] };
+  rows[8] = null;
+  const head = ['AREA\n(Area)', 'NCR Ref.\n(No. Referensi)', 'NON-CONFORMITIES\n(Detil Ketidaksesuaian)', 'Category\n(Major, Minor, Observasi, OFI)', stdLabel(a),
+    'STATUS', 'PENYELESAIAN', 'ROOT CAUSE ANALYSIS\n(Analisis Penyebab)', 'CORRECTION\n(Koreksi)', 'CORRECTIVE ACTIONS PLAN\n(Rencana Tindakan Perbaikan)', 'TARGET DATE\n(Tgl. Target)', 'P.I.C\n(Penanggung jawab)'];
+  rows[9] = { cells:head.map(t => C(t, 3)) };
+  capRows(a).forEach(x => rows.push({ cells:[C(x.area, 4), C(x.ref, 4), C(x.detail, 5), C(x.cat, 4), C(x.clause, 4), C(x.status, 4), C('', 4),
+    C(x.akar, 5), C(x.koreksi, 5), C(x.tindakan, 5), C(x.target, 4), C(x.pic, 4)] }));
+  const sig = rows.length + 5, merges = ['A3:L3', 'A4:L4'];
+  rows[sig - 1] = null;
+  rows[sig] = { cells:[...Array(10).fill(null), C('Dibuat oleh,', 6)] };
+  rows[sig + 5] = { cells:[...Array(10).fill(null), C('( ' + (p.wakil || '………………………………') + ' )', 7)] };
+  rows[sig + 6] = { cells:[...Array(10).fill(null), C('Wakil Manajemen Mutu', 6)] };
+  [sig, sig + 5, sig + 6].forEach(r => merges.push(`K${r + 1}:L${r + 1}`));
+  for (let i = 0; i < rows.length; i++) if (rows[i] === undefined) rows[i] = null;
+  const name = fileBase(a, 'Audit Finding dan CAP');
+  download(name + '.xlsx', makeXlsx({ name:'CAP', cols:[15.4, 12.6, 77.9, 14.3, 18, 15.6, 15.6, 32, 23.9, 36, 15.3, 18],
+    rows, merges, printTitleRows:'10:10', landscape:true, paper:9 }, name));
+  toast('File Excel diunduh');
+}
 function printPDF(a, body, base){
   const pa = $('#printArea'); pa.innerHTML = body;
   const old = document.title; document.title = base;
@@ -1386,6 +1455,7 @@ document.addEventListener('click', e => {
     case 'pdf': printPDF(a, reportHTML(a, { word:false, checklist:$('#optChecklist').checked, cap:$('#optCAP').checked }), fileBase(a, 'Laporan Audit')); break;
     case 'leadword': exportWord(a, leadReportHTML(a, true), leadFileBase(a)); break;
     case 'leadpdf': printPDF(a, leadReportHTML(a, false), leadFileBase(a)); break;
+    case 'capxlsx': exportCapXlsx(a); break;
     case 'blanksite': exportWord(a, siteBlankHTML(a), fileBase(a, 'Checklist per Site')); break;
     case 'site': CUR_SITE = b.dataset.k; render(); window.scrollTo(0, 0); break;
     case 'blank': exportWord(a, blankChecklistHTML(a, $('#optGuide').checked, $('#optCrit').checked), fileBase(a, 'Checklist Audit')); break;

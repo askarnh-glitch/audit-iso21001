@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta name="build" content="20261203070251">
+<meta name="build" content="20261203071016">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit ISO 21001</title>
@@ -5920,6 +5920,114 @@ document.addEventListener('click', e => {
 });
 
 /* =====================================================================
+   PENULIS FILE EXCEL (.xlsx) SEDERHANA — tanpa pustaka luar, bisa offline.
+   ZIP tanpa kompresi (metode "store") + SpreadsheetML minimal:
+   satu lembar, teks inline, gaya terbatas, sel gabungan, lebar kolom,
+   pengaturan cetak (A4 lanskap, muat 1 halaman lebar, judul tabel berulang).
+   ===================================================================== */
+const XL_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function xlCrc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = XL_CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+/** files: [{ name, data:string }] → Blob zip (store) */
+function xlZip(files, type){
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = xlCrc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh, name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, off, true);
+    central.push(ch, name);
+    off += 30 + name.length + data.length;
+  }
+  const csize = central.reduce((n, p) => n + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end], { type });
+}
+
+const xlEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]))
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+function xlCol(n){ let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; }
+
+/* Gaya sel (indeks cellXfs) — dipakai pembuat laporan:
+   0 biasa · 1 judul besar · 2 label kepala · 3 kepala tabel · 4 isi tengah · 5 isi kiri-atas · 6 tanda tangan · 7 tanda tangan tebal */
+const XL_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="4"><font><sz val="10"/><name val="Arial"/><family val="2"/></font><font><b/><sz val="20"/><name val="Arial"/><family val="2"/></font><font><sz val="11"/><name val="Arial"/><family val="2"/></font><font><b/><sz val="10"/><name val="Arial"/><family val="2"/></font></fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+/**
+ * sh = { name, cols:[lebar], rows:[{ h?, cells:[{ v, s }] }] (baris ke-1 = indeks 0), merges:['A3:L3'],
+ *        printTitleRows:'10:10', landscape:true, paper:9 }
+ * Baris tanpa h dibiarkan tanpa tinggi agar Excel menyesuaikan tinggi teks yang dibungkus.
+ */
+function makeXlsx(sh, title){
+  const rowsXml = sh.rows.map((r, ri) => {
+    if (!r || !r.cells || !r.cells.length) return r && r.h ? `<row r="${ri + 1}" ht="${r.h}" customHeight="1"/>` : '';
+    const cells = r.cells.map((c, ci) => {
+      if (!c) return '';
+      const ref = xlCol(ci) + (ri + 1), s = c.s ? ` s="${c.s}"` : '';
+      if (c.v === undefined || c.v === null || c.v === '') return `<c r="${ref}"${s}/>`;
+      return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xlEsc(c.v)}</t></is></c>`;
+    }).join('');
+    return `<row r="${ri + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}>${cells}</row>`;
+  }).join('');
+  const cols = sh.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  const merges = sh.merges && sh.merges.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '';
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0" zoomScale="85" zoomScaleNormal="85"/></sheetViews>
+<sheetFormatPr defaultRowHeight="12.75"/>
+<cols>${cols}</cols>
+<sheetData>${rowsXml}</sheetData>${merges}
+<printOptions horizontalCentered="1"/>
+<pageMargins left="0.25" right="0.25" top="0.25" bottom="0.25" header="0.1" footer="0.1"/>
+<pageSetup paperSize="${sh.paper || 9}" orientation="${sh.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+  const nm = xlEsc(sh.name);
+  const defNames = sh.printTitleRows ? `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${nm}'!$${sh.printTitleRows.replace(':', ':$')}</definedName></definedNames>` : '';
+  const files = [
+    { name:'[Content_Types].xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>` },
+    { name:'_rels/.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
+    { name:'docProps/core.xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xlEsc(title || sh.name)}</dc:title><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</dcterms:created></cp:coreProperties>` },
+    { name:'xl/workbook.xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${nm}" sheetId="1" r:id="rId1"/></sheets>${defNames}</workbook>` },
+    { name:'xl/_rels/workbook.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name:'xl/styles.xml', data:XL_STYLES },
+    { name:'xl/worksheets/sheet1.xml', data:sheet },
+  ];
+  return xlZip(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+/* =====================================================================
    APLIKASI AUDIT ISO 21001:2018 / 2025 — logika aplikasi
    ===================================================================== */
 'use strict';
@@ -6963,6 +7071,7 @@ function vLaporan(a){
       <button class="btn pri" data-act="pdf">⎙ Cetak / Simpan PDF</button>
       <button class="btn" data-act="blank">⬇ Checklist Kerja Kosong (Word)</button>
       ${RC(a) ? '<button class="btn" data-act="blanksite">⬇ Checklist per Site (Word)</button>' : ''}
+      <button class="btn" data-act="capxlsx" title="Format Audit Finding and Corrective Action Monitoring (CAP)">⬇ Audit Finding &amp; CAP (Excel)</button>
       <span class="spacer"></span>
       <button class="btn" data-act="export">💾 Simpan File (.json)</button>
       <button class="btn" data-act="import">📂 Buka File (.json)</button>
@@ -7224,6 +7333,74 @@ td,th{mso-border-alt:solid #808080 .5pt}
   download(base + '.doc', new Blob(['﻿', html], { type:'application/msword' }));
   toast('Dokumen Word diunduh');
 }
+/* ---------------- Excel: Audit Finding and Corrective Action Monitoring (format CAP) ---------------- */
+const CAP_CAT = { MAJ:'Major', MIN:'Minor', OBS:'Observasi', OFI:'OFI' };
+/** Rujukan klausul teks biasa: "ISO 9001: …" lalu "ISO 21001: …" (urutan sesuai judul kolom) */
+function capClauseText(a, f){
+  if (f.cl.site) {
+    const ref = String(f.it.ref || ''), parts = ref.split('·').map(s => s.trim());
+    const p21 = parts.find(s => /^21001\b/.test(s)), p9 = parts.find(s => /^9001\b/.test(s));
+    const out = [];
+    if (p9) out.push('ISO 9001: ' + p9.replace(/^9001\s*/, ''));
+    if (p21) out.push('ISO 21001: ' + p21.replace(/^21001\s*/, ''));
+    return out.length ? out.join('\n') : ref;
+  }
+  if (!isQ9(a)) return 'ISO 21001: ' + cno(a, f.cl);
+  if (f.cl.cond === 'q9') return 'ISO 9001: ' + f.cl.no[a.versi].replace(' (9001)', '');
+  return 'ISO 9001: ' + (q9no(f.cl) || '—') + '\nISO 21001: ' + cno(a, f.cl);
+}
+function capRows(a){
+  const { groups, lead, kl } = leadGroups(a), out = [];
+  const pts = s => String(s || '').split('\n').map(x => x.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
+  const areas = groups.map(g => ({ area:g.site.nama || g.title, n:a.res[g.key] || {}, items:g.items }))
+    .concat(lead.items.length ? [{ area:'Lainnya (diteruskan ke Lead Auditor)', n:{}, items:lead.items }] : [])
+    .concat(kl.items.length ? [{ area:'Checklist per klausul', n:{}, items:kl.items }] : []);
+  for (const g of areas) {
+    const intro = [g.n.simpul || '', pts(g.n.baik).length ? 'Praktik baik:\n' + pts(g.n.baik).map(x => '• ' + x).join('\n') : ''].filter(Boolean).join('\n');
+    if (!intro && !g.items.length) continue;
+    const rows = [];
+    if (intro) rows.push({ detail:intro });
+    g.items.forEach(f => {
+      const r = f.r, kts = r.cat === 'MIN' || r.cat === 'MAJ', saran = kts ? r.masukan : r.tindakan;
+      const det = (r.uraian || ('(Pernyataan temuan belum diisi) ' + mdPlain(f.it.text)))
+        + (saran ? '\n' + (kts ? 'Masukan auditor: ' : 'Saran: ') + saran : '');
+      rows.push({ ref:f.id, detail:det, cat:CAP_CAT[r.cat] || '', clause:capClauseText(a, f),
+        status: kts ? (r.status || 'Terbuka') : '', akar: kts ? r.akar : '', koreksi: kts ? r.koreksi : '',
+        tindakan: kts ? r.tindakan : '', target: kts && r.target ? fmtDate(r.target) : '', pic: kts ? r.pic : '' });
+    });
+    rows.forEach((x, i) => { x.area = i === 0 ? g.area : ''; out.push(x); });
+  }
+  return out;
+}
+function exportCapXlsx(a){
+  const p = a.profil, k = a.kesimpulan;
+  const tgl = p.tglMulai ? fmtDate(p.tglMulai) + (p.tglSelesai && p.tglSelesai !== p.tglMulai ? ' s.d. ' + fmtDate(p.tglSelesai) : '') : '';
+  const auditor = k.pelapor || leadDefaultPelapor(a) || p.lead || '';
+  const C = (v, s) => ({ v, s }), rows = [];
+  rows[0] = null; rows[1] = null;
+  rows[2] = { h:26.25, cells:[C('AUDIT FINDING AND CORRECTIVE ACTION MONITORING', 1)] };
+  rows[3] = { h:26.25, cells:[C((p.nama || '').toUpperCase(), 1)] };
+  rows[4] = null; rows[5] = null;
+  rows[6] = { cells:[C('Tanggal', 2), C(': ' + tgl, 2)] };
+  rows[7] = { cells:[C('Auditor', 2), C(': ' + auditor, 2)] };
+  rows[8] = null;
+  const head = ['AREA\n(Area)', 'NCR Ref.\n(No. Referensi)', 'NON-CONFORMITIES\n(Detil Ketidaksesuaian)', 'Category\n(Major, Minor, Observasi, OFI)', stdLabel(a),
+    'STATUS', 'PENYELESAIAN', 'ROOT CAUSE ANALYSIS\n(Analisis Penyebab)', 'CORRECTION\n(Koreksi)', 'CORRECTIVE ACTIONS PLAN\n(Rencana Tindakan Perbaikan)', 'TARGET DATE\n(Tgl. Target)', 'P.I.C\n(Penanggung jawab)'];
+  rows[9] = { cells:head.map(t => C(t, 3)) };
+  capRows(a).forEach(x => rows.push({ cells:[C(x.area, 4), C(x.ref, 4), C(x.detail, 5), C(x.cat, 4), C(x.clause, 4), C(x.status, 4), C('', 4),
+    C(x.akar, 5), C(x.koreksi, 5), C(x.tindakan, 5), C(x.target, 4), C(x.pic, 4)] }));
+  const sig = rows.length + 5, merges = ['A3:L3', 'A4:L4'];
+  rows[sig - 1] = null;
+  rows[sig] = { cells:[...Array(10).fill(null), C('Dibuat oleh,', 6)] };
+  rows[sig + 5] = { cells:[...Array(10).fill(null), C('( ' + (p.wakil || '………………………………') + ' )', 7)] };
+  rows[sig + 6] = { cells:[...Array(10).fill(null), C('Wakil Manajemen Mutu', 6)] };
+  [sig, sig + 5, sig + 6].forEach(r => merges.push(`K${r + 1}:L${r + 1}`));
+  for (let i = 0; i < rows.length; i++) if (rows[i] === undefined) rows[i] = null;
+  const name = fileBase(a, 'Audit Finding dan CAP');
+  download(name + '.xlsx', makeXlsx({ name:'CAP', cols:[15.4, 12.6, 77.9, 14.3, 18, 15.6, 15.6, 32, 23.9, 36, 15.3, 18],
+    rows, merges, printTitleRows:'10:10', landscape:true, paper:9 }, name));
+  toast('File Excel diunduh');
+}
 function printPDF(a, body, base){
   const pa = $('#printArea'); pa.innerHTML = body;
   const old = document.title; document.title = base;
@@ -7307,6 +7484,7 @@ document.addEventListener('click', e => {
     case 'pdf': printPDF(a, reportHTML(a, { word:false, checklist:$('#optChecklist').checked, cap:$('#optCAP').checked }), fileBase(a, 'Laporan Audit')); break;
     case 'leadword': exportWord(a, leadReportHTML(a, true), leadFileBase(a)); break;
     case 'leadpdf': printPDF(a, leadReportHTML(a, false), leadFileBase(a)); break;
+    case 'capxlsx': exportCapXlsx(a); break;
     case 'blanksite': exportWord(a, siteBlankHTML(a), fileBase(a, 'Checklist per Site')); break;
     case 'site': CUR_SITE = b.dataset.k; render(); window.scrollTo(0, 0); break;
     case 'blank': exportWord(a, blankChecklistHTML(a, $('#optGuide').checked, $('#optCrit').checked), fileBase(a, 'Checklist Audit')); break;
